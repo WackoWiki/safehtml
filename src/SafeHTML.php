@@ -2,13 +2,13 @@
 /**
  * SafeHTML Parser
  *
- * PHP version 8.5
+ * PHP version 8.4
  *
  * @category	HTML
  * @package		SafeHTML
  * @author		Roman Ivanov <thingol@mail.ru>
  * @author		Miguel Vazquez Gocobachi <demrit@mx.gnu.org>
- * @copyright	2004-2023 Roman Ivanov, Miguel Vazquez Gocobachi, WackoWiki Team
+ * @copyright	2004-2026 Roman Ivanov, Miguel Vazquez Gocobachi, WackoWiki Team
  * @license		http://www.debian.org/misc/bsd.license  BSD License (3 Clause)
  * @version		1.4.1
  * @link		https://wackowiki.org/doc/Dev/Projects/SafeHTML
@@ -19,20 +19,6 @@ declare(strict_types=1);
 namespace SafeHTML;
 
 use HTMLSax3\HTMLSax3;
-
-/**
- * This package requires the HTMLSax3 package
- * @see autoload.conf
- */
-
-/**
- * Protocol filtering mode for URL sanitisation.
- */
-enum ProtocolFilterMode: string
-{
-	case BLACKLIST = 'black';
-	case WHITELIST = 'white';
-}
 
 /**
  * HTML_Safe Parser
@@ -67,56 +53,76 @@ class SafeHTML
 
 	/**
 	 * Array of counters for each tag
+	 *
+	 * @var array<string, int>
 	 */
 	protected array $counter = [];
 
 	/**
 	 * Stack of unclosed tags
+	 *
+	 * @var list<string>
 	 */
 	protected array $stack = [];
 
 	/**
 	 * Array of counters for tags that must be deleted with all content
+	 *
+	 * @var array<string, int>
 	 */
-	protected array $dcCounter = [];
+	protected array $dc_counter = [];
 
 	/**
 	 * Stack of unclosed tags that must be deleted with all content
+	 *
+	 * @var list<string>
 	 */
-	protected array $dcStack = [];
+	protected array $dc_stack = [];
 
 	/**
 	 * Stores level of list (ol/ul) nesting
 	 */
-	protected int $listScope = 0;
+	protected int $list_scope = 0;
 
 	/**
 	 * Stack of unclosed list tags
+	 *
+	 * @var list<int>
 	 */
-	protected array $liStack = [];
+	protected array $li_stack = [];
 
 	/**
 	 * Array of prepared regular expressions for protocols (schemas) matching
+	 *
+	 * @var list<string>
 	 */
-	protected array $protoRegexps = [];
+	protected array $proto_regexps = [];
 
 	/**
 	 * Array of prepared regular expressions for CSS matching
+	 *
+	 * @var list<string>
 	 */
-	protected array $cssRegexps = [];
+	protected array $css_regexps = [];
 
 	/**
 	 * Allowed tags
+	 *
+	 * @var list<string>
 	 */
-	protected array $allowTags = [];
+	protected array $allow_tags = [];
 
 	/**
 	 * List of single tags ("<tag>")
+	 *
+	 * @var list<string>
 	 */
 	public array $singleTags = ['area', 'br', 'img', 'input', 'hr', 'wbr'];
 
 	/**
 	 * List of dangerous tags (such tags will be deleted)
+	 *
+	 * @var list<string>
 	 */
 	public array $deleteTags = [
 		'applet', 'base',   'basefont', 'bgsound', 'blink',  'body',
@@ -128,6 +134,8 @@ class SafeHTML
 	/**
 	 * List of dangerous tags (such tags will be deleted, and all content
 	 * inside this tags will be also removed)
+	 *
+	 * @var list<string>
 	 */
 	public array $deleteTagsContent = ['script', 'style', 'title', 'xml'];
 
@@ -138,6 +146,8 @@ class SafeHTML
 
 	/**
 	 * List of "dangerous" protocols (used for blacklist-filtering)
+	 *
+	 * @var list<string>
 	 */
 	public array $blackProtocols = [
 		'about',   'chrome',     'data',       'disk',     'hcp',
@@ -149,6 +159,8 @@ class SafeHTML
 
 	/**
 	 * List of "safe" protocols (used for whitelist-filtering)
+	 *
+	 * @var list<string>
 	 */
 	public array $whiteProtocols = [
 		'ed2k',   'file', 'ftp',  'gopher', 'http',   'https',
@@ -158,6 +170,8 @@ class SafeHTML
 
 	/**
 	 * List of attributes that can contain protocols
+	 *
+	 * @var list<string>
 	 */
 	public array $protocolAttributes = [
 		'action', 'background', 'codebase', 'dynsrc', 'href', 'lowsrc', 'src',
@@ -168,6 +182,8 @@ class SafeHTML
 	 *
 	 * Whole style="" attribute will be removed, if parser will find one of
 	 * these keywords
+	 *
+	 * @var list<string>
 	 */
 	public array $cssKeywords = [
 		'absolute', 'behavior',       'behaviour',   'content', 'expression',
@@ -184,6 +200,8 @@ class SafeHTML
 	 * deprecation marker is kept in the PHPDoc block only.
 	 *
 	 * @see https://wiki.php.net/rfc/deprecated_attribute
+	 *
+	 * @var list<string>
 	 */
 	public array $noClose = [];
 
@@ -191,6 +209,8 @@ class SafeHTML
 	 * List of block-level tags that terminates paragraph
 	 *
 	 * Paragraph will be closed when this tags opened
+	 *
+	 * @var list<string>
 	 */
 	public array $closeParagraph = [
 		'address',	'article',	'aside',		'blockquote',	'details',	'div',
@@ -202,6 +222,8 @@ class SafeHTML
 
 	/**
 	 * List of table tags, all table tags outside a table will be removed
+	 *
+	 * @var list<string>
 	 */
 	public array $tableTags = [
 		'caption', 'col', 'colgroup', 'tbody', 'td', 'tfoot', 'th',
@@ -210,16 +232,22 @@ class SafeHTML
 
 	/**
 	 * List of list tags
+	 *
+	 * @var list<string>
 	 */
 	public array $listTags = ['menu', 'ol', 'ul', 'dl'];
 
 	/**
 	 * List of dangerous attributes
+	 *
+	 * @var list<string>
 	 */
 	public array $attributes = ['dynsrc', 'id', 'name'];
 
 	/**
 	 * List of allowed "namespaced" attributes
+	 *
+	 * @var list<string>
 	 */
 	public array $attributesNS = ['xml:lang'];
 
@@ -228,8 +256,19 @@ class SafeHTML
 	 */
 	public function __construct()
 	{
-		// Building regular expressions from the Proto & CSS arrays once,
-		// up-front, so we don't re-build them for every attribute.
+		$this->refresh_patterns();
+	}
+
+	/**
+	 * Rebuilds the protocol and CSS patterns from the current configuration
+	 *
+	 * The configuration arrays are public and may be changed at any time,
+	 * so the patterns are rebuilt before every parsing run.
+	 */
+	protected function refresh_patterns(): void
+	{
+		$this->proto_regexps = [];
+		$this->css_regexps   = [];
 
 		// For each blacklisted protocol we build a regex that allows arbitrary
 		// whitespace / control characters between letters — this defeats
@@ -238,31 +277,31 @@ class SafeHTML
 		{
 			$preg = '/[\s\x01-\x1F]*';
 
-			for ($i = 0; $i < strlen($proto); $i++)
+			for ($i = 0, $length = strlen($proto); $i < $length; $i++)
 			{
-				$preg .= preg_quote($proto[$i], '/') . '[\s\x01-\x1F]*';
+				$preg .= preg_quote($proto[$i], '/').'[\s\x01-\x1F]*';
 			}
 
 			$preg .= ':/i';
-			$this->protoRegexps[] = $preg;
+			$this->proto_regexps[] = $preg;
 		}
 
 		foreach ($this->cssKeywords as $css)
 		{
-			$this->cssRegexps[] = '/' . preg_quote($css, '/') . '/i';
+			$this->css_regexps[] = '/'.preg_quote($css, '/').'/i';
 		}
 	}
 
 	/**
 	 * Handles the writing of attributes - called from $this->openHandler()
 	 *
-	 * @param array $attrs array of attributes $name => $value
+	 * @param array<array-key, string|bool|null> $attrs array of attributes $name => $value
 	 */
-	protected function writeAttrs(array $attrs): bool
+	protected function write_attrs(array $attrs): bool
 	{
 		foreach ($attrs as $name => $value)
 		{
-			$name = strtolower($name);
+			$name = strtolower((string) $name);
 
 			if (str_starts_with($name, 'on'))
 			{
@@ -279,91 +318,66 @@ class SafeHTML
 				continue;
 			}
 
-			if (!preg_match('/^[a-z\d]+$/i', $name)
-				&& !in_array($name, $this->attributesNS, true)
-				)
-			{
+			if (! preg_match('/^[a-z\d]+$/i', $name)
+				&& ! in_array($name, $this->attributesNS, true)
+			) {
 				continue;
 			}
 
-			if (($value === true) || ($value === null))
+			if ($value === true || $value === null)
 			{
 				$value = $name;
 			}
 
+			$value = (string) $value;
+
 			if ($name === 'style')
 			{
 				// removes insignificant backslashes
-				$value = str_replace("\\", '', $value);
+				$value = str_replace('\\', '', $value);
 
 				// removes CSS comments
-				while (true)
-				{
-					$_value = preg_replace('!/\*.*?\*/!s', '', $value);
+				$value = $this->remove_css_comments($value);
+			}
 
-					if ($_value === $value)
-					{
-						break;
-					}
+			// Decode character references so we can compare the resulting
+			// bytes against the protocol black/whitelists and against the
+			// list of dangerous CSS keywords.
+			$tempval = $this->decode_entities($value);
 
-					$value = $_value;
-				}
-
+			if ($name === 'style')
+			{
 				// replace all & to &amp;
 				$value = str_replace('&amp;', '&', $value);
 				$value = str_replace('&', '&amp;', $value);
 
-				foreach ($this->cssRegexps as $css)
+				if ($this->matches_dangerous_css($tempval))
 				{
-					if (preg_match($css, $value))
-					{
-						continue 2;
-					}
-				}
-
-				foreach ($this->protoRegexps as $proto)
-				{
-					if (preg_match($proto, $value))
-					{
-						continue 2;
-					}
+					continue;
 				}
 			}
 
-			// Decode numeric / hex character references so we can compare
-			// the resulting bytes against protocol black/whitelists.
-			$tempval = preg_replace_callback('/&#(\d+);?/m', static fn($m): string => chr((int) $m[1]), $value);
-			$tempval = preg_replace_callback(
-				'/&#x([a-f\d]+);?/mi',
-				static fn($m): string => chr(hexdec($m[1])),
-				$tempval,
-				);
-
 			if (in_array($name, $this->protocolAttributes, true)
 				&& str_contains($tempval, ':')
-				)
-			{
-				$protoAllowed = match ($this->protocolFiltering)
+			) {
+				$proto_allowed = match ($this->protocolFiltering)
 				{
-					ProtocolFilterMode::BLACKLIST => !array_any(
-						$this->protoRegexps,
-						static fn(string $re): bool => (bool) preg_match($re, $tempval),
-						),
-						ProtocolFilterMode::WHITELIST => in_array(
-							strtolower(strtok($tempval, ':')),
-							$this->whiteProtocols,
-							true,
-							),
+					ProtocolFilterMode::BLACKLIST => ! $this->matches_blacklisted_protocol($tempval),
+					ProtocolFilterMode::WHITELIST => in_array(
+						$this->extract_protocol($tempval),
+						$this->whiteProtocols,
+						true,
+					),
 				};
 
-				if (!$protoAllowed)
+				if (! $proto_allowed)
 				{
 					continue;
 				}
 			}
 
 			$value = str_replace('"', '&quot;', $value);
-			$this->xhtml .= ' ' . $name . '="' . $value . '"';
+			$this->xhtml .= ' '.$name.'="'.$value.'"';
 		}
 
 		return true;
@@ -371,6 +385,8 @@ class SafeHTML
 
 	/**
 	 * Opening tag handler - called from HTMLSax
+	 *
+	 * @param array<array-key, string|bool|null> $attrs array of attributes $name => $value
 	 */
 	public function openHandler(object $parser, string $name, array $attrs): bool
 	{
@@ -378,27 +394,26 @@ class SafeHTML
 
 		if (in_array($name, $this->deleteTagsContent, true))
 		{
-			$this->dcStack[] = $name;
-			$this->dcCounter[$name] = ($this->dcCounter[$name] ?? 0) + 1;
+			$this->dc_stack[]        = $name;
+			$this->dc_counter[$name] = ($this->dc_counter[$name] ?? 0) + 1;
 		}
 
-		if (count($this->dcStack) !== 0)
+		if ($this->dc_stack !== [])
 		{
 			return true;
 		}
 
 		if (in_array($name, $this->deleteTags, true)
-			&& !in_array($name, $this->allowTags, true)
-			)
-		{
+			&& ! in_array($name, $this->allow_tags, true)
+		) {
 			return true;
 		}
 
-		if (!preg_match('/^[a-z\d]+$/i', $name))
+		if (! preg_match('/^[a-z\d]+$/i', $name))
 		{
-			if (preg_match('!(?:\@|://)!i', $name))
+			if (preg_match('!(?:\@|://)!i', $name) === 1)
 			{
-				$this->xhtml .= '&lt;' . $name . '&gt;';
+				$this->xhtml .= '&lt;'.$name.'&gt;';
 			}
 
 			return true;
@@ -406,8 +421,8 @@ class SafeHTML
 
 		if (in_array($name, $this->singleTags, true))
 		{
-			$this->xhtml .= '<' . $name;
-			$this->writeAttrs($attrs);
+			$this->xhtml .= '<'.$name;
+			$this->write_attrs($attrs);
 			$this->xhtml .= ' />';
 
 			return true;
@@ -417,43 +432,40 @@ class SafeHTML
 		if (    isset($this->counter['table'])
 			&& $this->counter['table'] <= 0
 			&& in_array($name, $this->tableTags, true)
-			)
-		{
+		) {
 			return true;
 		}
 
 		// PARAGRAPHS: close paragraph when closeParagraph tags opening
 		if (    in_array($name, $this->closeParagraph, true)
 			&& in_array('p', $this->stack, true)
-			)
-		{
+		) {
 			$this->closeHandler($parser, 'p');
 		}
 
 		// LISTS: we should close <li> if <li> of the same level opening
 		if ($name === 'li'
-			&& count($this->liStack) > 0
-			&& $this->listScope === $this->liStack[count($this->liStack) - 1]
-			)
-		{
+			&& $this->li_stack !== []
+			&& $this->list_scope === $this->li_stack[array_key_last($this->li_stack)]
+		) {
 			$this->closeHandler($parser, 'li');
 		}
 
 		// LISTS: we want to know on what nesting level of lists we are
 		if (in_array($name, $this->listTags, true))
 		{
-			++$this->listScope;
+			++$this->list_scope;
 		}
 
 		if ($name === 'li')
 		{
-			$this->liStack[] = $this->listScope;
+			$this->li_stack[] = $this->list_scope;
 		}
 
-		$this->xhtml .= '<' . $name;
-		$this->writeAttrs($attrs);
+		$this->xhtml .= '<'.$name;
+		$this->write_attrs($attrs);
 		$this->xhtml .= '>';
-		$this->stack[] = $name;
+		$this->stack[]        = $name;
 		$this->counter[$name] = ($this->counter[$name] ?? 0) + 1;
 
 		return true;
@@ -466,38 +478,37 @@ class SafeHTML
 	{
 		$name = strtolower($name);
 
-		if (    isset($this->dcCounter[$name])
-			&& $this->dcCounter[$name] > 0
+		if (    isset($this->dc_counter[$name])
+			&& $this->dc_counter[$name] > 0
 			&& in_array($name, $this->deleteTagsContent, true)
-			)
-		{
-			while ($name !== ($tag = (string) array_pop($this->dcStack)))
+		) {
+			while ($this->dc_stack !== [] && ($tag = array_pop($this->dc_stack)) !== $name)
 			{
-				if (isset($this->dcCounter[$tag]))
+				if (isset($this->dc_counter[$tag]))
 				{
-					--$this->dcCounter[$tag];
+					--$this->dc_counter[$tag];
 				}
 			}
 
-			if (isset($this->dcCounter[$name]))
+			if (isset($this->dc_counter[$name]))
 			{
-				--$this->dcCounter[$name];
+				--$this->dc_counter[$name];
 			}
 		}
 
-		if (count($this->dcStack) !== 0)
+		if ($this->dc_stack !== [])
 		{
 			return true;
 		}
 
 		if (isset($this->counter[$name]) && $this->counter[$name] > 0)
 		{
-			while ($name !== ($tag = (string) array_pop($this->stack)))
+			while ($this->stack !== [] && ($tag = array_pop($this->stack)) !== $name)
 			{
-				$this->closeTag($tag);
+				$this->close_tag($tag);
 			}
 
-			$this->closeTag($name);
+			$this->close_tag($name);
 		}
 
 		return true;
@@ -506,11 +517,11 @@ class SafeHTML
 	/**
 	 * Closes tag
 	 */
-	protected function closeTag(string $tag): bool
+	protected function close_tag(string $tag): bool
 	{
-		if (!in_array($tag, $this->noClose, true))
+		if (! in_array($tag, $this->noClose, true))
 		{
-			$this->xhtml .= '</' . $tag . '>';
+			$this->xhtml .= '</'.$tag.'>';
 		}
 
 		if (isset($this->counter[$tag]))
@@ -520,12 +531,12 @@ class SafeHTML
 
 		if (in_array($tag, $this->listTags, true))
 		{
-			--$this->listScope;
+			--$this->list_scope;
 		}
 
 		if ($tag === 'li')
 		{
-			array_pop($this->liStack);
+			array_pop($this->li_stack);
 		}
 
 		return true;
@@ -536,7 +547,7 @@ class SafeHTML
 	 */
 	public function dataHandler(object $parser, string $data): bool
 	{
-		if (count($this->dcStack) === 0)
+		if ($this->dc_stack === [])
 		{
 			$this->xhtml .= $data;
 		}
@@ -560,18 +571,22 @@ class SafeHTML
 	 * $safe = new SafeHTML();
 	 * $safe->setAllowTags(['body']);
 	 * </pre>
+	 *
+	 * @param list<string> $tags
 	 */
 	public function setAllowTags(array $tags = []): void
 	{
-		$this->allowTags = $tags;
+		$this->allow_tags = $tags;
 	}
 
 	/**
 	 * Returns the allowed tags
+	 *
+	 * @return list<string>
 	 */
 	public function getAllowTags(): array
 	{
-		return $this->allowTags;
+		return $this->allow_tags;
 	}
 
 	/**
@@ -579,7 +594,7 @@ class SafeHTML
 	 */
 	public function resetAllowTags(): void
 	{
-		$this->allowTags = [];
+		$this->allow_tags = [];
 	}
 
 	/**
@@ -587,9 +602,14 @@ class SafeHTML
 	 */
 	public function getXHTML(): string
 	{
-		while ($tag = array_pop($this->stack))
+		while ($this->stack !== [])
 		{
-			$this->closeTag($tag);
+			$tag = array_pop($this->stack);
+
+			if ($tag !== null)
+			{
+				$this->close_tag($tag);
+			}
 		}
 
 		return $this->xhtml;
@@ -600,7 +620,13 @@ class SafeHTML
 	 */
 	public function clear(): bool
 	{
-		$this->xhtml = '';
+		$this->xhtml      = '';
+		$this->counter    = [];
+		$this->stack      = [];
+		$this->dc_counter = [];
+		$this->dc_stack   = [];
+		$this->list_scope = 0;
+		$this->li_stack   = [];
 
 		return true;
 	}
@@ -614,13 +640,16 @@ class SafeHTML
 	 */
 	public function parse(string $doc): string
 	{
+		$this->clear();
+		$this->refresh_patterns();
+
 		// Save all '<' symbols that are not followed by a letter, '/', '!',
 		// '?' or '%' — those would otherwise be misinterpreted as tag starts.
-		$doc = preg_replace('/<(?=[^a-zA-Z\/\!\?\%])/', '&lt;', $doc);
+		$doc = preg_replace('/<(?=[^a-zA-Z\/\!\?\%])/', '&lt;', $doc) ?? $doc;
 
 		// Normalise UTF-7 obfuscation (used by some spammers to hide payloads
 		// from naive filters).
-		$doc = $this->repackUTF7($doc);
+		$doc = $this->repack_utf7($doc);
 
 		// Instantiate the parser
 		$parser = new HTMLSax3();
@@ -642,51 +671,122 @@ class SafeHTML
 	}
 
 	/**
+	 * Removes CSS comments from the given style attribute value
+	 */
+	protected function remove_css_comments(string $value): string
+	{
+		while (true)
+		{
+			$cleaned = preg_replace('!/\*.*?\*/!s', '', $value);
+
+			if ($cleaned === null || $cleaned === $value)
+			{
+				return $value;
+			}
+
+			$value = $cleaned;
+		}
+	}
+
+	/**
+	 * Decodes character references of the given value
+	 *
+	 * Numeric references without a trailing semicolon are decoded as well,
+	 * this mimics the behaviour of web browsers.
+	 */
+	protected function decode_entities(string $value): string
+	{
+		// html_entity_decode() ignores numeric references without a trailing
+		// semicolon, so the missing semicolon is added beforehand.
+		$value = preg_replace('/&#(\d+)(?![;\w=])/', '&#${1};', $value)         ?? $value;
+		$value = preg_replace('/&#x([a-f\d]+)(?![;\w=])/i', '&#x${1};', $value) ?? $value;
+
+		return html_entity_decode($value, ENT_QUOTES | ENT_HTML5 | ENT_SUBSTITUTE, 'UTF-8');
+	}
+
+	/**
+	 * Extracts the protocol (scheme) of the given URL
+	 *
+	 * @return string Lowercase protocol without the trailing colon
+	 */
+	protected function extract_protocol(string $url): string
+	{
+		return strtolower(explode(':', ltrim($url, ':'), 2)[0]);
+	}
+
+	/**
+	 * Checks whether the given value contains a dangerous CSS keyword
+	 */
+	protected function matches_dangerous_css(string $value): bool
+	{
+		return array_any(
+			$this->css_regexps,
+			static fn (string $regexp, int|string $key): bool => preg_match($regexp, $value) === 1,
+		)
+			|| array_any(
+				$this->proto_regexps,
+				static fn (string $regexp, int|string $key): bool => preg_match($regexp, $value) === 1,
+			);
+	}
+
+	/**
+	 * Checks whether the given value contains a blacklisted protocol
+	 */
+	protected function matches_blacklisted_protocol(string $value): bool
+	{
+		return array_any(
+			$this->proto_regexps,
+			static fn (string $regexp, int|string $key): bool => preg_match($regexp, $value) === 1,
+		);
+	}
+
+	/**
 	 * UTF-7 decoding function
 	 *
 	 * @param string $str HTML document for recode ASCII part of UTF-7 back to ASCII
 	 * @return string Decoded document
 	 */
-	private function repackUTF7(string $str): string
+	private function repack_utf7(string $str): string
 	{
 		return preg_replace_callback(
 			'!\+([a-zA-Z\d/]+)\-!',
-			fn(array $m): string => $this->repackUTF7Callback($m),
+			$this->repack_utf7_callback(...),
 			$str,
-			);
+		) ?? $str;
 	}
 
 	/**
 	 * Additional UTF-7 decoding function
 	 *
-	 * @param array $match preg_replace_callback match array
+	 * @param array<array-key, string> $match preg_replace_callback match array
 	 * @return string Recoded string
 	 */
-	private function repackUTF7Callback(array $match): string
+	private function repack_utf7_callback(array $match): string
 	{
-		$str = (string) base64_decode($match[1], true);
-		if ($str === '')
+		$str = base64_decode($match[1], true);
+
+		if ($str === false || $str === '')
 		{
 			return $match[0];
 		}
 
-		$str = (string) preg_replace_callback(
+		$str = preg_replace_callback(
 			'/^((?:\x00.)*)((?:[^\x00].)+)/',
-			fn(array $m): string => $this->repackUTF7Back($m),
+			$this->repack_utf7_back(...),
 			$str,
-			);
+		) ?? $str;
 
-		return (string) preg_replace('/\x00(.)/', '$1', $str);
+		return preg_replace('/\x00(.)/', '$1', $str) ?? $str;
 	}
 
 	/**
 	 * Additional UTF-7 encoding function
 	 *
-	 * @param array $match preg_replace_callback match array
+	 * @param array<array-key, string> $match preg_replace_callback match array
 	 * @return string Recoded string
 	 */
-	private function repackUTF7Back(array $match): string
+	private function repack_utf7_back(array $match): string
 	{
-		return $match[1] . '+' . rtrim(base64_encode($match[2]), '=') . '-';
+		return ($match[1] ?? '').'+'.rtrim(base64_encode($match[2] ?? ''), '=').'-';
 	}
 }

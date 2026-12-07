@@ -1,16 +1,19 @@
 # Composer
-/vendor/
+/vendor
 composer.lock
 
 # PHPUnit
 .phpunit.result.cache
-.phpunit.cache/
-/coverage/
-/build/
+.phpunit.cache
+/coverage
+/build
 
 # PHPStan
-/phpstan-cache/
+/phpstan-cache
 /phpstan-baseline.neon
+
+# PHP CS Fixer
+.php-cs-fixer.cache
 
 # IDE
 .idea/
@@ -37,7 +40,7 @@ desktop.ini
 
 # Logs
 *.log
-logs/
+logs
 
 # Environment
 .env

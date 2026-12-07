@@ -20,6 +20,8 @@ maintained by the [WackoWiki](https://wackowiki.org) project.
   optional **blacklist** mode.
 - Strips dangerous CSS keywords from inline `style=""` attributes
   (`expression`, `behavior`, `moz-binding`, …).
+- Decodes character references (`&#106;`, `&#x6a;`, `&colon;`, …) before the
+  protocol and CSS checks, so obfuscated payloads cannot slip through.
 - Normalises **UTF-7** obfuscation tricks used by spammers.
 - Escapes stray `<` characters that do not start a real tag.
 - Balances unclosed / stray tags to produce well-formed output.
@@ -29,7 +31,7 @@ maintained by the [WackoWiki](https://wackowiki.org) project.
 
 ## Requirements
 
-- PHP **8.1** or newer
+- PHP **8.4** or newer
 - [`wackowiki/htmlsax3`](https://github.com/WackoWiki/htmlsax3) (installed
   automatically via Composer)
 
@@ -126,7 +128,7 @@ Clears the allowed-tags list.
 
 Returns the accumulated output and closes any remaining open tags.
 
-### `SafeHTML::clear(): void`
+### `SafeHTML::clear(): bool`
 
 Resets internal state so the parser instance can be reused.
 
@@ -146,10 +148,16 @@ composer install
 composer test
 ```
 
-Static analysis:
+`composer test` runs the static analysis (PHPStan at level `max`) first and
+the PHPUnit test suite afterwards — both have to pass.
+
+The individual steps can also be run on their own:
 
 ```bash
-composer stan
+composer stan      # PHPStan, level max
+composer phpunit   # PHPUnit 12
+composer cs:check  # coding standard check (dry run)
+composer cs:fix    # coding standard fix
 ```
 
 ---
